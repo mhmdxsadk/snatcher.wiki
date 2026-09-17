@@ -1,7 +1,10 @@
 Only `COBALT` and `API_KEY` are required. Leave other settings unset to use their
 defaults. For Docker deployments, set values directly in the Compose service
 `environment` section. No `.env` file is needed. The standalone executable reads
-exported process environment variables.
+exported process environment variables; it does not read `.env` automatically.
+
+For example, add `RATE_LIMIT_PER_IP: "40"` under the existing `environment`
+section to override that one setting. Numeric limits must be positive integers.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -23,7 +26,8 @@ Rate allowances refill continuously. At the defaults, an IP starts with five
 requests and recovers one every three seconds, up to five. Failed authentication
 attempts consume the IP allowance, but not the authenticated global allowance.
 Limits return HTTP 429 with `Retry-After`. They apply to resolution requests,
-not the media transfers handled by Cobalt.
+not the media transfers handled by Cobalt. Allowances are held in memory and
+reset when Snatcher restarts.
 
 Leave `TRUSTED_PROXIES` unset for direct access. Behind a proxy, use its actual
 source CIDRs; Docker proxies may appear at a bridge address rather than loopback.

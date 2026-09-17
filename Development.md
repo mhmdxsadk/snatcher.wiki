@@ -1,3 +1,6 @@
+Run the commands below from the repository root. Go checks require Go 1.27.1
+or newer; container builds require a running Docker daemon.
+
 ## Publish the image
 
 [The GitHub Actions workflow](https://github.com/mhmdxsadk/snatcher/blob/main/.github/workflows/image.yml) runs tests, checks a
@@ -13,8 +16,16 @@ new container package public. See [GitHub's container registry documentation](ht
 
 ## Build locally
 
+Check the Go code:
+
 ```sh
-go test ./...
+go test -race ./...
+go vet ./...
+```
+
+Build the container (the Go compiler is provided by the build image):
+
+```sh
 docker build -t snatcher:local .
 ```
 
@@ -24,3 +35,13 @@ The image runs as a non-root user and supports a read-only filesystem. Only
 the compiled executable and CA certificates are included; `.env` and other
 local files are excluded from the build context.
 
+To run directly without Docker, export `COBALT` and `API_KEY`, then run:
+
+```sh
+go run ./cmd/snatcher
+```
+
+[.env.example](https://github.com/mhmdxsadk/snatcher/blob/main/.env.example)
+documents standalone environment settings; the executable does not load it
+automatically. See [[Configuration]] for defaults and [[Deployment]] for the
+Compose setup.
