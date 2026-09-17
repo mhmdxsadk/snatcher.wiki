@@ -18,8 +18,8 @@ go test ./...
 docker build -t snatcher:local .
 ```
 
-To use that image with the Compose example, set `SNATCHER_TAG=local` and build
-with `docker build -t ghcr.io/mhmdxsadk/snatcher:local .` before starting Compose.
+To use that image with the Compose example, change its `image` value to
+`snatcher:local` before starting Compose.
 The image runs as a non-root user and supports a read-only filesystem. Only
 the compiled executable and CA certificates are included; `.env` and other
 local files are excluded from the build context.

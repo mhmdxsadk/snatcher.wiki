@@ -1,6 +1,7 @@
 Only `COBALT` and `API_KEY` are required. Leave other settings unset to use their
-defaults. Compose loads `.env`; the standalone executable reads exported process
-environment variables. Compose `environment` entries override `env_file` values.
+defaults. For Docker deployments, set values directly in the Compose service
+`environment` section. No `.env` file is needed. The standalone executable reads
+exported process environment variables.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -14,8 +15,6 @@ environment variables. Compose `environment` entries override `env_file` values.
 | `MAX_CONCURRENT` | `4` | Active resolution requests across all clients |
 | `MAX_RATE_CLIENTS` | `10000` | Maximum tracked IP addresses |
 | `TRUSTED_PROXIES` | Empty | Proxy CIDRs trusted to supply client IPs through `X-Forwarded-For` |
-| `SNATCHER_BIND` | `127.0.0.1` | Compose-only host IP exposing port 8080 |
-| `SNATCHER_TAG` | `latest` | Compose-only container image tag |
 
 Generate an API key with `openssl rand -hex 32`. Reuse your existing key if it is
 already configured in your Shortcut. Keep the key out of URLs and source control.
@@ -29,6 +28,8 @@ not the media transfers handled by Cobalt.
 Leave `TRUSTED_PROXIES` unset for direct access. Behind a proxy, use its actual
 source CIDRs; Docker proxies may appear at a bridge address rather than loopback.
 
-For direct access over your server's Tailscale IP, set `SNATCHER_BIND` to that IP.
+For direct access over Tailscale, replace `127.0.0.1` in the Compose `ports` entry
+with your server's Tailscale IP. The image defaults to `:latest`; change the
+Compose `image` value directly if you want to pin a published version.
 Changing `LISTEN` to a different container port also requires updating the Compose
 port mapping. See [[Deployment]] for networking details.
