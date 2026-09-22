@@ -1,64 +1,84 @@
-`GET /health` (also `HEAD`) checks that Snatcher is running. It does not contact
-Cobalt and does not require authentication.
+# API
 
-## Download
+All job endpoints require an `X-API-Key` header. GET /health returns
+`{"status":"ok"}`; GET / returns service name, release and API version.
+These two endpoints require no authentication.
 
-`POST /download` requires `Content-Type: application/json` and your `X-API-Key`
-header. Send a JSON object with these fields:
-
-| Field | Accepted values | Default |
-| --- | --- | --- |
-| `url` | An HTTP(S) media URL without credentials | Required |
-| `quality` | `720`, `1080`, `1440`, `2160`, `max` | `1080` |
-| `mode` | `auto` (normal), `audio` (audio only), `mute` (video without audio) | `auto` |
-| `audioFormat` | `mp3`, `best` | `mp3` |
-
-All request field values are strings, including `quality`. For example:
+Send a JSON request to `POST /v1/snatch`:
 
 ```sh
-curl --fail-with-body 'http://YOUR_SNATCHER_HOST:8080/download' \
-  -H 'Content-Type: application/json' \
+curl http://127.0.0.1:8080/v1/snatch \
   -H 'X-API-Key: YOUR_API_KEY' \
-  --data '{"url":"https://www.instagram.com/reel/POST_ID/"}'
+  -H 'Content-Type: application/json' \
+  --data '{"url":"https://www.youtube.com/watch?v=slo3U8QI6jU","quality":"1080"}'
 ```
 
-Replace the host, key, and media URL with your own values. Use your public HTTPS
-endpoint instead when accessing Snatcher through a reverse proxy.
-
-Quick Snatch only needs `url` in its JSON body; it still needs the API-key header.
-Requests are limited to 16 KiB; unknown fields
-and invalid options are rejected. These options request Cobalt's available
-formats; they do not guarantee a particular source quality.
-
-## Response
-
-Successful responses have the same shape for single files and galleries:
+This returns **202 Accepted**, a `Location` header pointing to
+`/v1/jobs/{id}`, and a body like:
 
 ```json
-{"status":"success","items":[{"url":"https://media.example/clip.mp4","filename":"clip.mp4","type":"video"}]}
+{"id":"...","status":"queued"}
 ```
 
-Download each item's `url` promptly, then save it to Photos or Files. Gallery
-order is preserved. `filename` is optional, and `type` is a hint inferred from
-Cobalt's metadata: `photo`, `video`, `gif`, `audio`, or `unknown`. Snatcher resolves
-URLs; it does not download or transcode media. Media needing local processing
-returns `processing_required`.
+Poll the Location URL with the same API key **every five seconds**. The status
+is `queued`, `running`, `completed`, `failed`, or `cancelled`. A completed
+response includes:
 
-Errors use `{"status":"error","error":{"code":"...","message":"..."}}`.
-Authentication failures return HTTP 401; rate and concurrency limits return 429
-with `Retry-After`. Display `error.message` in the Shortcut instead of attempting
-to download an item from an error response.
+```json
+{
+  "id": "...",
+  "status": "completed",
+  "filename": "Example [id].mp4",
+  "expiresAt": "...",
+  "items": [{
+    "url": "/download/...?exp=...&sig=...",
+    "filename": "Example [id].mp4",
+    "type": "video"
+  }]
+}
+```
 
-## Shortcut flow
+Resolve relative URLs against your Snatcher origin. Download links carry their
+own signature and require no API key; they support GET, HEAD, and byte ranges.
+Treat the links as credentials. Files expire one hour after completion. Queued and running jobs have no expiry
+until they reach a terminal status.
+To cancel a queued or running job, POST to `/v1/jobs/{id}/cancel` with your key.
 
-1. Receive the shared media URL.
-2. Use **Get Contents of URL** to POST to your Snatcher `/download` endpoint.
-   In the JSON body, add a text field named `url` and set it to the shared URL
-   variable. Include the headers above.
-3. Check `status`. If it is `error`, display `error.message` and stop.
-4. Repeat over `items`, download each `url`, and save compatible images/videos
-   to Photos. Save audio and unsupported formats to Files.
+**Update existing Shortcuts to poll before reading `items`.**
 
-For galleries, normal mode returns the visual items without separate background
-audio. Audio mode requests the gallery audio and returns `audio_unavailable`
-if none is available. File-type hints do not guarantee Photos compatibility.
+| Option | Values | Default |
+| --- | --- | --- |
+| quality | 720, 1080, 1440, 2160, max | 1080 |
+| mode | auto, audio, mute | auto |
+| audioFormat | mp3, best | mp3 |
+
+The first version downloads one media item per job. Playlists are limited to
+their first item; photo galleries are not supported. Video codecs and containers
+depend on the source; MP4/H.264 is not guaranteed. Mute mode selects a video-only
+format and fails if none exists.
+
+One job runs at a time, with eight waiting slots and at most 32 retained jobs.
+Each running job has a 15-minute deadline. Individual source files are limited
+to 512 MiB when their size is known; a watchdog cancels jobs whose working
+directory exceeds 1 GiB (checked once per second, so overshoot is possible).
+The Compose tmpfs limit is the aggregate storage ceiling. Full storage produces
+a failed job. Expired directories are cleaned every minute, including during downloads.
+Jobs and links do not survive process restarts. Normal shutdown removes the
+process's files; after a crash, recreating the container clears its tmpfs.
+Disk-backed deployments must clean abandoned `session-*` directories while
+Snatcher is stopped.
+
+
+## Errors and validation
+
+The request body is limited to 16 KiB. Unknown fields, invalid options, multiple
+JSON values, non-HTTP(S) URLs, and URLs containing credentials are rejected.
+All option values are strings.
+
+HTTP errors use `{"status":"error","error":{"code":"...","message":"..."}}`.
+Authentication failures return 401. Rate, concurrency, and queue limits return
+429 with Retry-After. Missing or expired jobs return 404.
+
+A job that fails after submission is still retrieved with HTTP 200, with
+`status: "failed"` and a string `error` field. Check job status before accessing
+items; display that error and stop polling on failed or cancelled jobs.

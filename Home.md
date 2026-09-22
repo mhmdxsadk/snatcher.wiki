@@ -1,13 +1,14 @@
-Snatcher is a lightweight, self-hosted Go API around Cobalt for Apple Shortcuts.
-It turns a shared URL into an ordered list of downloadable media items.
-Start with [[Deployment]], then use [[API]] to connect your Shortcut.
+Snatcher is a self-hosted media download API for Apple Shortcuts, powered by
+yt-dlp and FFmpeg inside one container.
 
-- [[Deployment]] — Docker setup, networking, and updates.
-- [[Configuration]] — Required settings, defaults, and optional overrides.
-- [[API]] — Download options, responses, and Shortcut integration.
-- [[Development]] — Local builds and publishing images to GHCR.
+Submit a URL, poll the job, and download the completed file.
 
-Snatcher requires a working Cobalt instance. It resolves media URLs; it does not
-store, stream, or transcode the files itself.
+- [[Deployment]] — Docker setup, networking, storage, and migration.
+- [[Configuration]] — Required settings and optional overrides.
+- [[API]] — Download options, job responses, and Shortcut integration.
+- [[Development]] — Local builds and tests.
 
 [Source code](https://github.com/mhmdxsadk/snatcher)
+
+These pages describe the upcoming integrated downloader. Build from the updated
+source checkout until its container image has been published.

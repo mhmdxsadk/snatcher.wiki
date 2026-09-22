@@ -1,62 +1,55 @@
-Run Snatcher on your server using Docker Compose and a working Cobalt instance.
-The image is `ghcr.io/mhmdxsadk/snatcher:latest`, supporting Linux AMD64 and ARM64.
+# Deployment
 
-Copy [compose.yaml](https://github.com/mhmdxsadk/snatcher/blob/main/compose.yaml)
-to your server. Edit its `environment` section directly:
+These instructions describe the yt-dlp implementation in the source tree.
+Build it locally until an image containing these changes has been published.
 
-```yaml
-environment:
-  COBALT: "http://your-cobalt-host:9000"
-  API_KEY: "CHANGE_ME"
-```
-
-Replace `http://your-cobalt-host:9000` with your actual Cobalt API address.
-Replace `CHANGE_ME` with the output of `openssl rand -hex 32`, or reuse your
-existing Shortcut key. No `.env` file is needed. Keep your configured Compose
-file private because it contains the key.
-
-`COBALT` must be reachable from the container: `localhost` refers to Snatcher's
-container, not the host. Services in the same Compose network can use
-`http://cobalt:9000`. Returned Cobalt media URLs must also be reachable from the
-phone; Snatcher does not rewrite or serve them.
-
-From the directory containing `compose.yaml`, start and check the service:
+Clone the repository, generate a key with `openssl rand -hex 32`, and replace
+GENERATE_ME in compose.yaml. Then run:
 
 ```sh
-docker compose up -d
-curl --fail http://127.0.0.1:8080/health
+docker compose up -d --build
+curl http://127.0.0.1:8080/health
 ```
 
-A successful health check returns `{"status":"ok"}`. It confirms Snatcher is
-running, not that Cobalt is reachable.
+The container includes yt-dlp, Python, Node.js, JavaScript challenge components,
+and FFmpeg. It runs as UID 65532, with a read-only root filesystem and a writable
+2 GiB tmpfs at /tmp. Temporary storage consumes host memory/swap. Adjust its size
+to your server, or mount disk-backed storage writable by UID 65532.
 
-The host port defaults to loopback; it is not reachable directly from your phone.
-For direct Tailscale access, replace
-`127.0.0.1` in the Compose `ports` entry with your server's Tailscale IP, and use
-that IP in the health check. The phone must also be connected to your tailnet.
-For public access, use an HTTPS reverse proxy and keep the origin port private.
-Cobalt media links must use an address reachable by those same users; exposing
-Snatcher alone does not make a private Cobalt download URL public.
+Health only confirms the API is running. Verify submission, polling, and a
+complete file download before considering a deployment successful.
 
-The image listens on `0.0.0.0:8080` internally. Leave `LISTEN` unset unless you
-need to change it; changing the container port also requires updating the port
-mapping. Only `COBALT` and `API_KEY` are required. Add other settings to
-`environment` only when overriding a default; see [[Configuration]].
+## Networking
 
-Point the Shortcut at your reachable Snatcher URL plus `/download`, and send
-your key in the `X-API-Key` header. Follow [[API]] for the POST body and response
-handling. Download a real item and check playback to verify the complete setup.
+Keep the loopback port binding when using a host reverse proxy or Cloudflare
+Tunnel. Use HTTPS for public access. For direct tailnet access, bind the server's
+Tailscale IP instead. Configure TRUSTED_PROXIES only for known proxies.
 
-Update the service:
+This is a service for trusted API-key holders. yt-dlp follows URLs and redirects
+using the server's network access; it is not an isolated public URL-fetching
+sandbox. Do not distribute the API key to untrusted users.
 
-```sh
-docker compose pull
-docker compose up -d
-```
+## Storage and restarts
 
-If a pull reports an access error, check the package visibility or registry
-authentication; see [[Development]].
+Files expire one hour after completion, and cleanup runs every minute. Jobs
+and signed links do not survive process restarts. Normal shutdown removes the
+session directory. Recreating the container clears its tmpfs after a crash.
+For disk-backed storage, remove abandoned session-* directories only while
+Snatcher is stopped. See [[API]] for per-job size limits.
 
-`latest` follows successful builds of `main`. To pin a published version, replace
-`:latest` directly in the Compose `image` value with `:1.0.0` or
-`:sha-<full-commit-sha>`, using a tag that has actually been published.
+## Migrating an existing deployment
+
+Back up Compose, build the new image, remove the old upstream service,
+session bridge, token service, patch mounts, and backend-selector variables.
+Keep SNATCHER_API_KEY, the port mapping, and any applicable rate/proxy settings.
+Add the writable /tmp mount from the repository's compose.yaml.
+
+Existing Shortcuts must handle 202 responses and poll the job URL before reading
+items. The old tunnel endpoint is removed. See [[API]] for the complete flow.
+
+## YouTube troubleshooting
+
+YouTube may require cookies or proof-of-origin tokens depending on the network
+and video. This version does not manage browser sessions or PO-token providers.
+No automatic token service is deployed. A working local test does not guarantee
+that YouTube accepts the server's egress IP.

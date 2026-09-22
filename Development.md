@@ -1,5 +1,24 @@
-Run the commands below from the repository root. Go checks require Go 1.27.1
-or newer; container builds require a running Docker daemon.
+# Development
+
+The Go package `internal/download` owns jobs and invokes yt-dlp through a
+Runner interface. HTTP handlers live in `internal/api`. This boundary allows a
+future standalone worker without tying the downloader to HTTP.
+
+Install Go, yt-dlp, FFmpeg and Node.js, then set `SNATCHER_API_KEY` before running `go run ./cmd/snatcher`.
+
+```sh
+go test -race ./...
+go vet ./...
+SNATCHER_INTEGRATION=1 go test ./internal/download -run TestYTDLPIntegration -v
+```
+
+The integration test generates local media with FFmpeg, downloads it through
+yt-dlp, and verifies MP3 extraction without depending on an external site.
+See [yt-dlp](https://github.com/yt-dlp/yt-dlp) for supported extractors.
+
+The GitHub Actions workflow runs tests, vet, and a container smoke test before
+building amd64 and arm64 images. Dependency upgrades should be tested with real
+media; passing health checks does not prove that an upstream site accepts downloads.
 
 ## Publish the image
 
@@ -13,35 +32,3 @@ Snatcher API key needs to be added to GitHub secrets. After the first publish,
 set the package's visibility to **Public** in its GitHub package settings if you
 want pulls without authentication. Repository visibility alone does not make a
 new container package public. See [GitHub's container registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
-
-## Build locally
-
-Check the Go code:
-
-```sh
-go test -race ./...
-go vet ./...
-```
-
-Build the container (the Go compiler is provided by the build image):
-
-```sh
-docker build -t snatcher:local .
-```
-
-To use that image with the Compose example, change its `image` value to
-`snatcher:local` before starting Compose.
-The image runs as a non-root user and supports a read-only filesystem. Only
-the compiled executable and CA certificates are included; `.env` and other
-local files are excluded from the build context.
-
-To run directly without Docker, export `COBALT` and `API_KEY`, then run:
-
-```sh
-go run ./cmd/snatcher
-```
-
-[.env.example](https://github.com/mhmdxsadk/snatcher/blob/main/.env.example)
-documents standalone environment settings; the executable does not load it
-automatically. See [[Configuration]] for defaults and [[Deployment]] for the
-Compose setup.

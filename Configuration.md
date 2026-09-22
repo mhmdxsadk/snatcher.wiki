@@ -1,39 +1,31 @@
-Only `COBALT` and `API_KEY` are required. Leave other settings unset to use their
-defaults. For Docker deployments, set values directly in the Compose service
-`environment` section. No `.env` file is needed. The standalone executable reads
-exported process environment variables; it does not read `.env` automatically.
+# Configuration
 
-For example, add `RATE_LIMIT_PER_IP: "40"` under the existing `environment`
-section to override that one setting. Numeric limits must be positive integers.
+Only `SNATCHER_API_KEY` is required. Set environment variables in Compose, or
+export them before running the binary; Snatcher does not load .env automatically.
 
-| Setting | Default | Purpose |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `COBALT` | Required | Cobalt API URL reachable from Snatcher |
-| `API_KEY` | Required | Shared key sent by the Shortcut in `X-API-Key`; 32–512 printable ASCII characters without spaces |
-| `LISTEN` | Docker: `0.0.0.0:8080`; standalone: `127.0.0.1:8080` | Internal listener address and port |
-| `RATE_LIMIT_PER_IP` | `20` | Requests replenished per minute for each client IP |
-| `RATE_BURST_PER_IP` | `5` | Maximum immediate requests per IP at full allowance |
-| `RATE_LIMIT_GLOBAL` | `60` | Authenticated requests replenished per minute across all clients |
-| `RATE_BURST_GLOBAL` | `10` | Maximum immediate authenticated requests at full allowance |
-| `MAX_CONCURRENT` | `4` | Active resolution requests across all clients |
-| `MAX_RATE_CLIENTS` | `10000` | Maximum tracked IP addresses |
-| `TRUSTED_PROXIES` | Empty | Proxy CIDRs trusted to supply client IPs through `X-Forwarded-For` |
+| SNATCHER_API_KEY | Required | 32–512 printable non-space ASCII characters |
+| LISTEN | 127.0.0.1:8080 | Listen address; the image sets 0.0.0.0:8080 |
+| DOWNLOAD_DIR | /tmp/snatcher-downloads | Writable temporary parent directory |
+| RATE_LIMIT_PER_IP | 20 | Requests replenished per minute per IP |
+| RATE_BURST_PER_IP | 5 | Immediate per-IP allowance |
+| RATE_LIMIT_GLOBAL | 60 | Requests replenished per minute globally |
+| RATE_BURST_GLOBAL | 10 | Immediate global allowance |
+| MAX_CONCURRENT | 4 | Concurrent API requests, not download workers |
+| MAX_RATE_CLIENTS | 10000 | Maximum tracked client IPs |
+| TRUSTED_PROXIES | Empty | Comma-separated proxy CIDRs; /0 is rejected |
 
-Generate an API key with `openssl rand -hex 32`. Reuse your existing key if it is
-already configured in your Shortcut. Keep the key out of URLs and source control.
+Submission, status polling, and cancellation share the API limits. Poll every
+five seconds and respect Retry-After on 429 responses. Signed file transfers
+do not consume these API request limits.
 
-Rate allowances refill continuously. At the defaults, an IP starts with five
-requests and recovers one every three seconds, up to five. Failed authentication
-attempts consume the IP allowance, but not the authenticated global allowance.
-Limits return HTTP 429 with `Retry-After`. They apply to resolution requests,
-not the media transfers handled by Cobalt. Allowances are held in memory and
-reset when Snatcher restarts.
+The download worker runs one job at a time with eight waiting slots and at most
+32 retained jobs. These limits are currently fixed in code; see [[API]] for
+timeouts, expiry, and file-size limits.
 
-Leave `TRUSTED_PROXIES` unset for direct access. Behind a proxy, use its actual
-source CIDRs; Docker proxies may appear at a bridge address rather than loopback.
+Set TRUSTED_PROXIES only to your actual proxies so forwarded addresses cannot
+be used to evade per-IP limits.
 
-For direct access over Tailscale, replace `127.0.0.1` in the Compose `ports` entry
-with your server's Tailscale IP. The image defaults to `:latest`; change the
-Compose `image` value directly if you want to pin a published version.
-Changing `LISTEN` to a different container port also requires updating the Compose
-port mapping. See [[Deployment]] for networking details.
+The only download engine is yt-dlp. Backend-selection and upstream-API
+environment variables have been removed.
