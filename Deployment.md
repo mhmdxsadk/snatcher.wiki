@@ -3,8 +3,7 @@
 Published Snatcher images support amd64 and arm64. Local builds are optional.
 
 Clone the repository, generate a key with `openssl rand -hex 32`, and replace
-GENERATE_ME in compose.yaml. For public sharing, install the firewall in [[Security]] before starting the
-services. Then run:
+GENERATE_ME in compose.yaml. Then run:
 
 ```sh
 docker compose pull

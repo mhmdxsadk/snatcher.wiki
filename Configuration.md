@@ -50,4 +50,3 @@ Compose limits Snatcher to 2 CPUs, 3 GiB memory, and 256 processes; Cobalt to
 containers have no additional swap allowance on supported Linux hosts. tmpfs
 counts toward memory usage. Confirm enforcement with docker inspect on deployment.
 Both services use bounded local Docker logs and public DNS at 1.1.1.1.
-See [[Security]] before starting a shared public deployment.

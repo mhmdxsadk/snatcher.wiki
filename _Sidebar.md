@@ -4,5 +4,4 @@
 - [[API]]
 - [[Shortcut]]
 - [[Development]]
-- [[Security]] — Authentication, egress rules, and logging.
 - [[Privacy]] — Data handling and retention.

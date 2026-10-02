@@ -9,7 +9,6 @@ Submit a URL to /v2/snatch, poll the job, and download its completed items.
 - [[API]] — Options, job responses, limits, and errors.
 - [[Shortcut]] — Apple Shortcuts setup and v2 migration.
 - [[Development]] — Local builds and tests.
-- [[Security]] — Authentication, egress rules, and logging.
 - [[Privacy]] — Data handling and retention.
 
 [Source code](https://github.com/mhmdxsadk/snatcher)
