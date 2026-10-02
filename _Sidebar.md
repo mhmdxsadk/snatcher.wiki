@@ -4,5 +4,5 @@
 - [[API]]
 - [[Shortcut]]
 - [[Development]]
-- [[Security]] — Shared keys, egress rules, and log configuration.
-- [[Privacy]] — Data handling for Shortcut recipients.
+- [[Security]] — Authentication, egress rules, and logging.
+- [[Privacy]] — Data handling and retention.

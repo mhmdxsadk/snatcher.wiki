@@ -1,7 +1,7 @@
-# Shared deployment security
+# Security
 
-This setup uses a shared API key over HTTPS plus random per-job tokens. It is
-for trusted family/friends. There are no individual accounts or per-person quotas.
+Snatcher uses an API key plus random per-job tokens. Use HTTPS when exposing
+the API. Individual accounts and per-user quotas are not supported.
 
 ## Rotate and distribute the key
 
@@ -10,7 +10,7 @@ your private Compose configuration, and recreate Snatcher. Update the Shortcut
 before sharing it. Verify the previous key returns 401 and the new one can submit.
 Never paste the replacement key into issues, public Shortcut links, or logs.
 
-## Egress firewall on Lisbon
+## Optional Linux egress firewall
 
 Compose networking alone does not block access to your other services. The
 repository's deploy/egress-firewall.sh restricts the br-snatcher bridge on a
@@ -30,10 +30,9 @@ Addresses are fixed in Compose and the script. If 172.30.0.0/24 overlaps your
 network, adapt both before deployment. Only one stack may use br-snatcher.
 The firewall does not log request URLs, tokens, or packet payloads.
 
-After publishing the updated image, on Lisbon:
+From a repository checkout on the deployment host:
 
 ```sh
-cd /srv/services/snatcher
 # First save the previous Compose file and finish active downloads.
 docker compose down
 sudo install -m 0755 deploy/egress-firewall.sh /usr/local/sbin/snatcher-egress-firewall
@@ -66,13 +65,13 @@ need separate coordination; never flush these rules while Snatcher is running.
 - Check docker inspect for memory, swap, CPU and process limits.
 - If any of these fail, keep the service private until resolved.
 
-These checks require the actual Linux host; macOS unit tests cannot establish
+These checks require the actual Linux host; Application unit tests cannot establish
 that its packet filtering is enforced.
 
 ## Proxy and log privacy
 
-deploy/Caddyfile.example is a host-Caddy site example. Merge it with your existing
-TLS/Cloudflare configuration, replace the hostname, validate with caddy validate,
+deploy/Caddyfile.example is a host-Caddy site example. Adapt it to your reverse-proxy
+configuration, replace the hostname, validate with caddy validate,
 then reload Caddy. It caps backend connections at 16 (not total incoming client connections).
 It removes the entire request URI and request/response headers
 from access logs, preserving status, duration, and other operational fields.

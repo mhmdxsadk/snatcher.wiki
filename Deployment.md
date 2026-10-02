@@ -21,9 +21,7 @@ Health only confirms the API is running. Verify submission, polling, and a
 complete file download before considering a deployment successful.
 
 The repository uses ghcr.io/zimpatrick/cobalt:staging for the optional Cobalt
-fallback. This is the fork tested with Instagram posts and carousels; the official
-Cobalt image did not resolve the same posts in our deployment. The staging tag
-can change. Record deployed image digests for reproducible rollbacks.
+fallback. The staging tag can change. Record deployed image digests for reproducible rollbacks.
 
 To build Snatcher from source instead, use docker compose build snatcher followed
 by docker compose up -d --no-build.
@@ -50,9 +48,8 @@ No automatic updater is installed.
 
 ## Networking
 
-Keep the loopback port binding when using a host reverse proxy or Cloudflare
-Tunnel. Use HTTPS for public access. For direct tailnet access, bind the server's
-Tailscale IP instead. Configure TRUSTED_PROXIES only for known proxies.
+Keep the loopback port binding when using a host reverse proxy. Use HTTPS for
+public access. Configure TRUSTED_PROXIES only for known proxies.
 The supplied Compose network uses a stable gateway for a host reverse proxy.
 Preserve the public Host and send X-Forwarded-Proto: https from that trusted
 proxy; otherwise generated links can have the wrong hostname or scheme.
@@ -71,8 +68,7 @@ Snatcher is stopped. See [[API]] for per-job size limits.
 
 ## Migrating an existing deployment
 
-Back up Compose and pull the new images. Remove obsolete session bridge/token
-services and patch mounts. Keep the Cobalt service and COBALT_API when using the
+Back up Compose and pull the new images. Keep the Cobalt service and COBALT_API when using the
 fallback; they are required for the photo collections that yt-dlp cannot extract.
 Keep SNATCHER_API_KEY, the port mapping, and any applicable rate/proxy settings.
 Add the writable /tmp mount from the repository's compose.yaml.
@@ -89,4 +85,4 @@ No automatic token service is deployed. A working local test does not guarantee
 that YouTube accepts the server's egress IP.
 
 The public root response intentionally omits the release version. Find the deployed
-release in startup logs. Review [[Privacy]] with anyone receiving the Shortcut.
+release in startup logs. See [[Privacy]] for data handling.

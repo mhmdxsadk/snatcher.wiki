@@ -1,8 +1,6 @@
 # Apple Shortcut
 
-Use your Snatcher HTTPS origin and API key in the actions below. Keep the key in
-the Shortcut shared with your trusted group; remove it before publishing or
-sharing an exported Shortcut outside that group.
+Use your Snatcher HTTPS origin and API key in the actions below. Remove credentials before publishing an exported Shortcut.
 
 ## Input and submission
 

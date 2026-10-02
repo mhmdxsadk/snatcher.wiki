@@ -1,8 +1,7 @@
 # Privacy
 
 Snatcher downloads the links you submit on the operator's server and temporarily
-stores the resulting media. It is intended for a small group of trusted users,
-not anonymous public access.
+stores the resulting media. Access requires an API key.
 
 - The operator and anyone administering the host can access downloaded files.
 - Files and job records normally expire 15 minutes after completion, failure, or
@@ -13,8 +12,8 @@ not anonymous public access.
   The supplied container limits disable additional swap allowance where supported.
   Restarted tmpfs storage is ephemeral; deletion is not a secure-erasure guarantee.
 - Source platforms receive requests from the server's outgoing IP (or exit node).
-- The self-hosted Cobalt container fetches media locally; it is not the meowing.de
-  public API. Public DNS at 1.1.1.1 receives DNS queries.
+- If configured, the Cobalt fallback receives media requests. Its operator and
+  the configured DNS resolver may observe request metadata.
 - If Cloudflare or another TLS-terminating proxy is used, that provider handles
   traffic and may retain its own metadata. Local logging rules do not control it.
 - Snatcher does not emit access logs. Downloader errors are sanitized and bounded,
@@ -22,7 +21,6 @@ not anonymous public access.
   Compose bounds local log size; the sample Caddy access log strips request URIs
   and headers and retains rotated logs for at most 72 hours.
 
-The shared API key is contained in the private Shortcut. Do not publish or forward
-it without the operator's permission. Job tokens and signed download links also
-grant access: do not share them. Rotating the shared key requires updating everyone's
-Shortcut. The operator should notify users of changes to retention or proxy services.
+Treat API keys, job tokens, and signed download links as credentials. Clients
+storing an API key must update it when the key is rotated. Retention, DNS, and
+proxy behavior depend on the deployment's configuration.
