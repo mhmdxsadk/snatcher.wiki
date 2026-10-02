@@ -2,4 +2,7 @@
 - [[Deployment]]
 - [[Configuration]]
 - [[API]]
+- [[Shortcut]]
 - [[Development]]
+- [[Security]] — Shared keys, egress rules, and log configuration.
+- [[Privacy]] — Data handling for Shortcut recipients.

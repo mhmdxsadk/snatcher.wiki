@@ -1,26 +1,28 @@
 # API
 
-All job endpoints require an `X-API-Key` header. GET /health returns
-`{"status":"ok"}`; GET / returns service name, release and API version.
+Submission requires an `X-API-Key` header. Polling, cancellation, and deletion
+also require the job-specific `X-Job-Token` header. GET /health returns
+`{"status":"ok"}`; GET / returns service name and API version.
 These two endpoints require no authentication.
 
-Send a JSON request to `POST /v1/snatch`:
+Send a JSON request to `POST /v2/snatch`:
 
 ```sh
-curl http://127.0.0.1:8080/v1/snatch \
+curl http://127.0.0.1:8080/v2/snatch \
   -H 'X-API-Key: YOUR_API_KEY' \
   -H 'Content-Type: application/json' \
   --data '{"url":"https://www.youtube.com/watch?v=slo3U8QI6jU","quality":"1080"}'
 ```
 
 This returns **202 Accepted**, a `Location` header pointing to
-`/v1/jobs/{id}`, and a body like:
+`/v2/jobs/{id}`, and a body like:
 
 ```json
-{"id":"...","status":"queued"}
+{"id":"...","status":"queued","token":"..."}
 ```
 
-Poll the Location URL with the same API key **every five seconds**. The status
+Save token from the submission response. It is returned only at submission.
+Poll the Location URL with the same API key and X-Job-Token **every five seconds**. The status
 is `queued`, `running`, `completed`, `failed`, or `cancelled`. A completed
 response includes:
 
@@ -31,18 +33,18 @@ response includes:
   "filename": "Example [id].mp4",
   "expiresAt": "...",
   "items": [{
-    "url": "/download/...?exp=...&sig=...",
+    "url": "https://snatcher.example/download/...?exp=...&sig=...",
     "filename": "Example [id].mp4",
     "type": "video"
   }]
 }
 ```
 
-Resolve relative URLs against your Snatcher origin. Download links carry their
+The Location header is relative to your Snatcher origin; completed item URLs are absolute. Download links carry their
 own signature and require no API key; they support GET, HEAD, and byte ranges.
-Treat the links as credentials. Files expire one hour after completion. Queued and running jobs have no expiry
+Treat the links as credentials. Files expire JOB_TTL after completion (15 minutes by default). Queued and running jobs have no expiry
 until they reach a terminal status.
-To cancel a queued or running job, POST to `/v1/jobs/{id}/cancel` with your key.
+To cancel a queued or running job, POST to `/v2/jobs/{id}/cancel` with both headers.
 
 **Update existing Shortcuts to poll before reading `items`.**
 
@@ -52,17 +54,28 @@ To cancel a queued or running job, POST to `/v1/jobs/{id}/cancel` with your key.
 | mode | auto, audio, mute | auto |
 | audioFormat | mp3, best | mp3 |
 
-The first version downloads one media item per job. Playlists are limited to
-their first item; photo galleries are not supported. Video codecs and containers
-depend on the source; MP4/H.264 is not guaranteed. Mute mode selects a video-only
-format and fails if none exists.
+yt-dlp is tried first. Collections and failed extractions use Cobalt when
+configured. A job can return up to 20 items; an unrecoverable failure of any item
+fails the entire job. General playlists are not guaranteed to work through Cobalt.
+
+Video output is normalized to H.264 (yuv420p) in MP4, with AAC audio when present.
+Mute mode removes audio during conversion. Audio mode supports MP3 or the source's
+best audio format. Photos retain their supported image format.
+
+Signed downloads have a separate global limit of four concurrent transfers.
+Additional requests receive 429 with Retry-After. Each transfer has a 30-second
+write-stall timeout and ends no later than 15 minutes after starting or the signed
+link's expiry, whichever comes first. Byte-range requests can resume interrupted
+downloads while the job and link remain valid.
 
 One job runs at a time, with eight waiting slots and at most 32 retained jobs.
-Each running job has a 15-minute deadline. Individual source files are limited
-to 512 MiB when their size is known; a watchdog cancels jobs whose working
+Each running job has a 15-minute deadline. yt-dlp source files are limited
+to 512 MiB when their size is known; Cobalt downloads share the 1 GiB job budget; a watchdog cancels jobs whose working
 directory exceeds 1 GiB (checked once per second, so overshoot is possible).
-The Compose tmpfs limit is the aggregate storage ceiling. Full storage produces
-a failed job. Expired directories are cleaned every minute, including during downloads.
+STORAGE_LIMIT_BYTES bounds retained files plus a 1 GiB reservation for the next
+job. Insufficient capacity rejects submissions with 503 (storage_full), or fails
+a previously queued job when it reaches the worker. The default budget is 1792 MiB
+inside the 2 GiB Compose tmpfs. Expired directories are cleaned every minute, including during downloads.
 Jobs and links do not survive process restarts. Normal shutdown removes the
 process's files; after a crash, recreating the container clears its tmpfs.
 Disk-backed deployments must clean abandoned `session-*` directories while
@@ -82,3 +95,23 @@ Authentication failures return 401. Rate, concurrency, and queue limits return
 A job that fails after submission is still retrieved with HTTP 200, with
 `status: "failed"` and a string `error` field. Check job status before accessing
 items; display that error and stop polling on failed or cancelled jobs.
+
+See [[Shortcut]] for the Apple Shortcuts action sequence and migration from /v1.
+
+
+## Job privacy and deletion
+
+Tokens are independent random secrets, not derived from the shared API key.
+A missing/wrong token or an unknown/expired job returns 404. The shared key alone
+does not authorize a known job. Losing the token means the job cannot be managed;
+it still expires automatically. Never put tokens in query strings or logs.
+
+DELETE /v2/jobs/{id} with both headers removes a terminal job and its files,
+returning 204. Active jobs return 409 (job_active); cancel and wait for them to
+stop before deleting. Delete only after every item has been saved successfully.
+Deletion invalidates new download requests; already-open transfers may continue
+until completion or their deadline.
+
+Download signatures use the job token, so knowing the group API key cannot forge
+another job's signed links. Anyone receiving an existing signed URL can still use
+that URL before expiry. Send job tokens only to your Snatcher API.

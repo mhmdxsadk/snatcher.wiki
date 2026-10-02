@@ -1,14 +1,16 @@
 Snatcher is a self-hosted media download API for Apple Shortcuts, powered by
-yt-dlp and FFmpeg inside one container.
+yt-dlp and FFmpeg, with an optional self-hosted Cobalt fallback for photos,
+carousels, and failed extractions.
 
-Submit a URL, poll the job, and download the completed file.
+Submit a URL to /v2/snatch, poll the job, and download its completed items.
 
-- [[Deployment]] — Docker setup, networking, storage, and migration.
+- [[Deployment]] — Prebuilt images, updates, networking, storage, and migration.
 - [[Configuration]] — Required settings and optional overrides.
-- [[API]] — Download options, job responses, and Shortcut integration.
+- [[API]] — Options, job responses, limits, and errors.
+- [[Shortcut]] — Apple Shortcuts setup and v2 migration.
 - [[Development]] — Local builds and tests.
 
-[Source code](https://github.com/mhmdxsadk/snatcher)
+- [[Security]] — Shared keys, egress rules, and log configuration.
+- [[Privacy]] — Data handling for Shortcut recipients.
 
-These pages describe the upcoming integrated downloader. Build from the updated
-source checkout until its container image has been published.
+[Source code](https://github.com/mhmdxsadk/snatcher)
