@@ -7,13 +7,13 @@ Use your Snatcher HTTPS origin and API key in the actions below. Remove credenti
 1. Receive URLs from the Share Sheet. For no input, choose Ask For a URL.
 2. Store the input as mediaURL. If multiple URLs are supplied, select one or run
    this entire flow separately for each URL.
-3. Get Contents of URL: https://YOUR_HOST/v2/snatch, method POST.
+3. Get Contents of URL: https://YOUR_HOST/v3/snatch, method POST.
    Set X-API-Key to your key and the request body to JSON with url = mediaURL.
 4. Store the result as response. If status is error, get error then message,
    show an alert, and Stop This Shortcut.
 5. Get token from response and store it as jobToken. Keep it separate from response
    so each polling result cannot overwrite it.
-6. Get id from response and create jobURL = https://YOUR_HOST/v2/jobs/[id].
+6. Get id from response and create jobURL = https://YOUR_HOST/v3/jobs/[id].
    The submission Location header also provides this path, relative to your origin.
 
 ## Poll and save
@@ -46,8 +46,8 @@ repeatedly submitting new jobs.
 
 ## Existing Shortcuts
 
-Replace /v1 with /v2 in the submit and poll URLs, and any cancellation action.
-Existing /v2 Shortcuts must now save token from submission and include X-Job-Token
+Replace /v1 or /v2 with /v3 in submission, polling, cancellation, and deletion URLs.
+Clients migrating from /v2 must save token from submission and include X-Job-Token
 in every poll/cancel/delete request. Keep the completion, error, and cancellation branches separate. A failed job's
 error is a string; an API error's error is an object containing message.
 

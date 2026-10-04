@@ -72,7 +72,7 @@ fallback; they are required for the photo collections that yt-dlp cannot extract
 Keep SNATCHER_API_KEY, the port mapping, and any applicable rate/proxy settings.
 Add the writable /tmp mount from the repository's compose.yaml.
 
-Change submission, polling, and cancellation paths from /v1 to /v2; /v1 returns 404.
+Use /v3 for submission, polling, cancellation, and deletion. /v1 and /v2 return 404.
 Existing Shortcuts must handle 202 responses and poll the job URL before reading
 items. The old tunnel endpoint is removed. See [[API]] and [[Shortcut]] for the complete flow.
 

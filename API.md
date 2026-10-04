@@ -5,17 +5,17 @@ also require the job-specific `X-Job-Token` header. GET /health returns
 `{"status":"ok"}`; GET / returns service name and API version.
 These two endpoints require no authentication.
 
-Send a JSON request to `POST /v2/snatch`:
+Send a JSON request to `POST /v3/snatch`:
 
 ```sh
-curl http://127.0.0.1:8080/v2/snatch \
+curl http://127.0.0.1:8080/v3/snatch \
   -H 'X-API-Key: YOUR_API_KEY' \
   -H 'Content-Type: application/json' \
   --data '{"url":"https://www.youtube.com/watch?v=slo3U8QI6jU","quality":"1080"}'
 ```
 
 This returns **202 Accepted**, a `Location` header pointing to
-`/v2/jobs/{id}`, and a body like:
+`/v3/jobs/{id}`, and a body like:
 
 ```json
 {"id":"...","status":"queued","token":"..."}
@@ -44,7 +44,7 @@ The Location header is relative to your Snatcher origin; completed item URLs are
 own signature and require no API key; they support GET, HEAD, and byte ranges.
 Treat the links as credentials. Files expire JOB_TTL after completion (15 minutes by default). Queued and running jobs have no expiry
 until they reach a terminal status.
-To cancel a queued or running job, POST to `/v2/jobs/{id}/cancel` with both headers.
+To cancel a queued or running job, POST to `/v3/jobs/{id}/cancel` with both headers.
 
 **Update existing Shortcuts to poll before reading `items`.**
 
@@ -106,7 +106,7 @@ A missing/wrong token or an unknown/expired job returns 404. The shared key alon
 does not authorize a known job. Losing the token means the job cannot be managed;
 it still expires automatically. Never put tokens in query strings or logs.
 
-DELETE /v2/jobs/{id} with both headers removes a terminal job and its files,
+DELETE /v3/jobs/{id} with both headers removes a terminal job and its files,
 returning 204. Active jobs return 409 (job_active); cancel and wait for them to
 stop before deleting. Delete only after every item has been saved successfully.
 Deletion invalidates new download requests; already-open transfers may continue
